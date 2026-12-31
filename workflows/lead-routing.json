@@ -1,0 +1,303 @@
+{
+  "name": "Kalpavriksha Lead Routing and Email Automation",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "kalpavriksha-lead-routing",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "webhook-leads",
+      "name": "Receive Website Lead",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [200, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "name": "lead_id",
+              "value": "={{ 'KVI-' + $now.toMillis() }}",
+              "type": "string"
+            },
+            {
+              "name": "received_at",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            },
+            {
+              "name": "name",
+              "value": "={{ $json.body.name }}",
+              "type": "string"
+            },
+            {
+              "name": "email",
+              "value": "={{ $json.body.email }}",
+              "type": "string"
+            },
+            {
+              "name": "phone",
+              "value": "={{ $json.body.phone }}",
+              "type": "string"
+            },
+            {
+              "name": "project_type",
+              "value": "={{ $json.body.project_type }}",
+              "type": "string"
+            },
+            {
+              "name": "budget_inr",
+              "value": "={{ Number($json.body.budget_inr) }}",
+              "type": "number"
+            },
+            {
+              "name": "area",
+              "value": "={{ $json.body.area }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "edit-lead",
+      "name": "Prepare Lead Details",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [420, 300]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.project_type }}",
+                    "rightValue": "home",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Home"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.project_type }}",
+                    "rightValue": "office",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Office"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "id": "route-project",
+      "name": "Route by Project Type",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [640, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "name": "assigned_designer",
+              "value": "Designer A",
+              "type": "string"
+            },
+            {
+              "name": "status",
+              "value": "Assigned",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "home-designer",
+      "name": "Assign Home Designer",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [880, 180]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "name": "assigned_designer",
+              "value": "Designer B",
+              "type": "string"
+            },
+            {
+              "name": "status",
+              "value": "Assigned",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "office-designer",
+      "name": "Assign Office Designer",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [880, 420]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.budget_inr }}",
+              "rightValue": 1500000,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "priority-check",
+      "name": "Check Priority Budget",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [1100, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "name": "status",
+              "value": "Priority",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "mark-priority",
+      "name": "Mark Priority Lead",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [1320, 180]
+    }
+  ],
+  "connections": {
+    "Receive Website Lead": {
+      "main": [
+        [
+          {
+            "node": "Prepare Lead Details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Lead Details": {
+      "main": [
+        [
+          {
+            "node": "Route by Project Type",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by Project Type": {
+      "main": [
+        [
+          {
+            "node": "Assign Home Designer",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Assign Office Designer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Assign Home Designer": {
+      "main": [
+        [
+          {
+            "node": "Check Priority Budget",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Assign Office Designer": {
+      "main": [
+        [
+          {
+            "node": "Check Priority Budget",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Priority Budget": {
+      "main": [
+        [
+          {
+            "node": "Mark Priority Lead",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
